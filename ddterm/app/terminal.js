@@ -300,6 +300,15 @@ export class TerminalCommand extends GObject.Object {
     }
 }
 
+function get_foreground_pgrp(pid) {
+    const [, bytes] = GLib.file_get_contents(`/proc/${pid}/stat`);
+    const stat = new TextDecoder().decode(bytes);
+
+    // Process name is in parentheses, and can contain spaces and parentheses.
+    // The fields after it are: state, ppid, pgrp, session, tty_nr, tpgid
+    return parseInt(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[5], 10);
+}
+
 class TerminalBase extends Vte.Terminal {
     static [GObject.GTypeName] = 'DDTermTerminalBase';
 
@@ -411,6 +420,8 @@ class TerminalBase extends Vte.Terminal {
     #foreground_from_style = false;
     #background_from_style = false;
     #gesture_single = null;
+    #command_running = false;
+    #command_running_sample = false;
 
     constructor(params) {
         super(params);
@@ -625,6 +636,31 @@ class TerminalBase extends Vte.Terminal {
 
             return false;
         }
+    }
+
+    /*
+     * Should be called periodically. The result changes only when two samples in
+     * a row agree, to ignore short commands and short pauses between commands.
+     */
+    update_command_running() {
+        let sample = false;
+
+        if (this.child_pid > 0) {
+            try {
+                const pgrp = get_foreground_pgrp(this.child_pid);
+
+                sample = pgrp > 0 && pgrp !== this.child_pid;
+            } catch {
+                // The process has already exited
+            }
+        }
+
+        if (sample === this.#command_running_sample)
+            this.#command_running = sample;
+
+        this.#command_running_sample = sample;
+
+        return this.#command_running;
     }
 
     watch_child(pid) {

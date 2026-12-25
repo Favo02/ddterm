@@ -398,6 +398,25 @@ export class Application extends Gtk.Application {
             this.add_action(action);
         }
 
+        // The shell extension reads the state of this action to update the panel icon
+        const command_running_action = new Gio.SimpleAction({
+            name: 'command-running',
+            enabled: false,
+            state: GLib.Variant.new_boolean(false),
+        });
+
+        this.add_action(command_running_action);
+
+        const command_running_source = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 1, () => {
+            const running = this.#window?.update_command_running() ?? false;
+
+            command_running_action.set_state(GLib.Variant.new_boolean(running));
+
+            return GLib.SOURCE_CONTINUE;
+        });
+
+        shutdown.push(GLib.source_remove.bind(globalThis, command_running_source));
+
         const theme_handler = this.#settings.connect(
             'changed::theme-variant',
             this.#update_color_scheme.bind(this)

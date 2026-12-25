@@ -515,6 +515,17 @@ export class Notebook extends Gtk.Box {
         this._bar.insert_action_group('page', page?.child.get_action_group('page') ?? null);
     }
 
+    update_command_running() {
+        let result = false;
+
+        for (let i = 0; i < this.n_pages; i++) {
+            if (this.view.get_nth_page(i).child.terminal.update_command_running())
+                result = true;
+        }
+
+        return result;
+    }
+
     get_cwd() {
         return this.current_child?.get_cwd() ?? null;
     }

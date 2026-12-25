@@ -910,6 +910,14 @@ export class AppWindow extends Gtk.ApplicationWindow {
             this.paned.position = (this.paned.max_position - this.paned.min_position) * position;
     }
 
+    update_command_running() {
+        const results = [this.notebook1, this.notebook2].map(
+            notebook => notebook.update_command_running()
+        );
+
+        return results.includes(true);
+    }
+
     ensure_terminal() {
         if (this.is_empty)
             (this.active_notebook ?? this.notebook1).new_page().spawn();
