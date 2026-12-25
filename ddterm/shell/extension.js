@@ -96,8 +96,23 @@ function create_dbus_interface(
     return dbus_interface;
 }
 
+function load_icon(name) {
+    return Gio.FileIcon.new(Gio.File.new_for_uri(
+        GLib.Uri.resolve_relative(
+            import.meta.url,
+            `../../data/${name}.svg`,
+            GLib.UriFlags.NONE
+        )
+    ));
+}
+
 function create_panel_icon(settings, window_matcher, app_control, icon, gettext_domain, rollback) {
     const panel_icon = new PanelIconProxy({ gicon: icon, gettext_domain });
+    const running_icon = load_icon(`${APP_ID}-running-symbolic`);
+
+    app_control.connect('notify::command-running', () => {
+        panel_icon.gicon = app_control.command_running ? running_icon : icon;
+    });
 
     rollback.push(() => {
         panel_icon.remove();
@@ -139,6 +154,7 @@ function create_panel_icon(settings, window_matcher, app_control, icon, gettext_
     });
 
     panel_icon.active = window_matcher.current_window !== null;
+    panel_icon.gicon = app_control.command_running ? running_icon : icon;
 
     return panel_icon;
 }
@@ -233,13 +249,7 @@ class EnabledExtension {
 
         this.settings = this.extension.getSettings();
 
-        this.symbolic_icon = Gio.FileIcon.new(Gio.File.new_for_uri(
-            GLib.Uri.resolve_relative(
-                import.meta.url,
-                '../../data/com.github.amezin.ddterm-symbolic.svg',
-                GLib.UriFlags.NONE
-            )
-        ));
+        this.symbolic_icon = load_icon(`${APP_ID}-symbolic`);
 
         this.notifications = new Notifications({
             icon: this.symbolic_icon,

@@ -40,10 +40,14 @@ class PanelIconBase extends PanelMenu.Button {
 
         this.name = 'ddterm-panel-icon';
 
-        this.add_child(new St.Icon({
+        this.status_icon = new St.Icon({
             gicon: icon,
             style_class: 'system-status-icon',
-        }));
+            // Default color is too dark for the panel
+            style: 'error-color: #ed333b;',
+        });
+
+        this.add_child(this.status_icon);
     }
 }
 
@@ -217,7 +221,7 @@ export class PanelIconProxy extends GObject.Object {
             'gicon',
             null,
             null,
-            GObject.ParamFlags.READWRITE | GObject.ParamFlags.CONSTRUCT_ONLY,
+            GObject.ParamFlags.READWRITE,
             Gio.Icon
         ),
         'gettext-domain': GObject.ParamSpec.jsobject(
@@ -279,6 +283,13 @@ export class PanelIconProxy extends GObject.Object {
                 this.icon,
                 'active',
                 GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.BIDIRECTIONAL
+            );
+
+            this.bind_property(
+                'gicon',
+                this.icon.status_icon,
+                'gicon',
+                GObject.BindingFlags.DEFAULT
             );
 
             this.icon.connect('open-preferences', () => {

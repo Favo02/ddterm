@@ -99,6 +99,13 @@ export class AppControl extends GObject.Object {
             GObject.ParamFlags.READABLE,
             Gio.DBusActionGroup
         ),
+        'command-running': GObject.ParamSpec.boolean(
+            'command-running',
+            null,
+            null,
+            GObject.ParamFlags.READABLE,
+            false
+        ),
         'logger': GObject.ParamSpec.jsobject(
             'logger',
             null,
@@ -113,6 +120,8 @@ export class AppControl extends GObject.Object {
 
     #actions = null;
     #actions_owner = null;
+    #actions_handlers = [];
+    #command_running = false;
     #cancellable = null;
 
     constructor(params) {
@@ -124,6 +133,7 @@ export class AppControl extends GObject.Object {
             this.service.connect('notify::bus-name-owner', () => this.#update_actions());
 
         this.#cancellable.connect(() => this.service.disconnect(bus_name_handler));
+        this.#cancellable.connect(() => this.#disconnect_actions());
 
         this.#update_actions();
     }
@@ -132,11 +142,33 @@ export class AppControl extends GObject.Object {
         return this.#actions;
     }
 
+    get command_running() {
+        return this.#command_running;
+    }
+
+    #update_command_running() {
+        const value =
+            this.#actions?.get_action_state('command-running')?.get_boolean() ?? false;
+
+        if (this.#command_running === value)
+            return;
+
+        this.#command_running = value;
+        this.notify('command-running');
+    }
+
+    #disconnect_actions() {
+        while (this.#actions_handlers.length > 0)
+            this.#actions.disconnect(this.#actions_handlers.pop());
+    }
+
     #update_actions() {
         const new_owner = this.service.bus_name_owner;
 
         if (this.#actions_owner === new_owner)
             return;
+
+        this.#disconnect_actions();
 
         if (new_owner) {
             this.#actions = Gio.DBusActionGroup.get(
@@ -144,12 +176,21 @@ export class AppControl extends GObject.Object {
                 new_owner,
                 `/${this.service.bus_name.replace(/\./g, '/')}`
             );
+
+            this.#actions_handlers = [
+                'action-added::command-running',
+                'action-state-changed::command-running',
+            ].map(signal => this.#actions.connect(signal, () => this.#update_command_running()));
+
+            // Action group doesn't emit any signals until it's queried for the first time
+            this.#actions.list_actions();
         } else {
             this.#actions = null;
         }
 
         this.#actions_owner = new_owner;
         this.notify('actions');
+        this.#update_command_running();
     }
 
     async ensure_running() {
