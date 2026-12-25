@@ -1,89 +1,58 @@
-<!--
-SPDX-FileCopyrightText: 2020 Aleksandr Mezin <mezin.alexander@gmail.com>
+# ddterm
 
-SPDX-License-Identifier: GPL-3.0-or-later
--->
+Fork of [ddterm] with customizations for personal use.
 
-# Another Drop Down Terminal Extension for GNOME Shell
+[ddterm]: https://github.com/ddterm/gnome-shell-extension-ddterm
 
-[![extensions.gnome.org downloads]][extensions.gnome.org]
-[![extensions.gnome.org version]][extensions.gnome.org]
-[![AUR version]][AUR link]
-[![Dev build badge]][Dev build download]
-[![Weblate status badge]][Weblate]
+## Customizations
 
-![Drop down animation]
+### Running command indicator
 
-[extensions.gnome.org downloads]: https://img.shields.io/gnome-extensions/dt/ddterm%40amezin.github.com?logo=gnome
-[extensions.gnome.org version]: https://img.shields.io/gnome-extensions/v/ddterm%40amezin.github.com?logo=gnome&label=extensions.gnome.org
-[AUR version]: https://img.shields.io/aur/version/gnome-shell-extension-ddterm?logo=archlinux
-[AUR link]: https://aur.archlinux.org/packages/gnome-shell-extension-ddterm
-[Dev build badge]: https://img.shields.io/badge/dev%20build-download-blue?logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2Ij48cGF0aCBkPSJNMi43NSAxNEExLjc1IDEuNzUgMCAwIDEgMSAxMi4yNXYtMi41YS43NS43NSAwIDAgMSAxLjUgMHYyLjVjMCAuMTM4LjExMi4yNS4yNS4yNWgxMC41YS4yNS4yNSAwIDAgMCAuMjUtLjI1di0yLjVhLjc1Ljc1IDAgMCAxIDEuNSAwdjIuNUExLjc1IDEuNzUgMCAwIDEgMTMuMjUgMTRaIiBmaWxsPSJ3aGl0ZSIvPjxwYXRoIGQ9Ik03LjI1IDcuNjg5VjJhLjc1Ljc1IDAgMCAxIDEuNSAwdjUuNjg5bDEuOTctMS45NjlhLjc0OS43NDkgMCAxIDEgMS4wNiAxLjA2bC0zLjI1IDMuMjVhLjc0OS43NDkgMCAwIDEtMS4wNiAwTDQuMjIgNi43OGEuNzQ5Ljc0OSAwIDEgMSAxLjA2LTEuMDZsMS45NyAxLjk2OVoiIGZpbGw9IndoaXRlIi8+PC9zdmc+
-[Dev build download]: https://ddterm.github.io/gnome-shell-extension-ddterm/ddterm@amezin.github.com.shell-extension.zip
-[Weblate status badge]: https://img.shields.io/weblate/progress/gnome-shell-extension-ddterm?logo=weblate
+The panel icon shows a red dot while a command is running in the drop-down
+terminal. The dot goes away when the command ends.
 
-[Drop down animation]: /docs/screenshots/dropdown.gif
+Use case: start a long command, hide the terminal and see when it is done
+without opening the terminal again.
 
-Inspired by
+- Very short commands, like `ls`, are ignored.
+- Programs that stay open, like `vim` or `ssh`, count as running commands.
+- Detached windows are not counted.
 
-- <https://github.com/bigbn/drop-down-terminal-x>
+### Detached windows
 
-- <https://github.com/Guake/guake>
+A tab can be moved to a normal window that does not drop down and does not
+hide. The running command is not interrupted.
 
-## Distinguishing features
+Use case: keep a terminal open next to other windows and still use the
+drop-down terminal for quick commands.
 
-- Can be controlled from the [command line]
+- To detach a tab, right click on the terminal or on the tab and select "Detach
+  Tab to Separate Window".
+- To move it back, use the button in the title bar of the window or the same
+  menu.
+- A keyboard shortcut can be set in the preferences. It is not set by default.
+- Detached windows are restored after a restart, like the other tabs.
 
-- Terminal window can be resized by dragging the border with mouse
+## Install
 
-- All tabs are restored automatically after restart
+Install the build tools (Fedora):
 
-- `Preferences` window with a lot of different settings
+```sh
+sudo dnf install meson ninja-build gettext libxslt
+```
 
-![Preferences screenshots]
+Build and install the extension from the folder of this repository:
 
-[command line]: /docs/CommandLine.md
-[Preferences screenshots]: /docs/screenshots/prefs.png
+```sh
+meson setup build-dir
+ninja -C build-dir user-install
+```
 
-## Review by [TechHut]
+Log out and log in again, then enable the extension:
 
-[![my favorite GNOME extension video thumbnail]][my favorite GNOME extension video]
+```sh
+gnome-extensions enable ddterm@amezin.github.com
+```
 
-[TechHut]: https://www.youtube.com/channel/UCjSEJkpGbcZhvo0lr-44X_w
-[my favorite GNOME extension video]: http://www.youtube.com/watch?v=tF6_FJYca64
-[my favorite GNOME extension video thumbnail]: http://img.youtube.com/vi/tF6_FJYca64/0.jpg
-
-## Installing
-
-The easiest way to install the extension is to go to [extensions.gnome.org].
-
-However, the review process on [extensions.gnome.org] is sometimes slow.
-A new release may be available here on GitHub, but not on
-[extensions.gnome.org] yet.
-
-[extensions.gnome.org]: https://extensions.gnome.org/extension/3780/ddterm/
-
-If you want to install from GitHub: see [`docs/Install.md`].
-
-[`docs/Install.md`]: /docs/Install.md
-
-## Contribute
-
-Pull requests are always welcome.
-
-See [`docs/CONTRIBUTING.md`].
-
-[`docs/CONTRIBUTING.md`]: /docs/CONTRIBUTING.md
-
-## Translations
-
-You could help translating the user interface using [Weblate],
-or by submitting translation improvements as pull requests on GitHub.
-
-[![Translation status]][Weblate]
-
-See [`docs/Translations.md`].
-
-[Weblate]: https://hosted.weblate.org/engage/gnome-shell-extension-ddterm/
-[Translation status]: https://hosted.weblate.org/widgets/gnome-shell-extension-ddterm/-/multi-auto.svg
-[`docs/Translations.md`]: /docs/Translations.md
+This replaces the original ddterm extension if it is installed. The settings
+are kept.
