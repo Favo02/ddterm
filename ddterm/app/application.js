@@ -21,6 +21,7 @@ import System from 'system';
 
 import { AboutDialog } from './about.js';
 import { AppWindow } from './appwindow.js';
+import { DetachedWindow } from './detachedwindow.js';
 import { get_settings, get_version, metadata } from './meta.js';
 import { TerminalCommand, WIFEXITED, WEXITSTATUS, WTERMSIG } from './terminal.js';
 import { TerminalSettings, TerminalSettingsParser } from './terminalsettings.js';
@@ -141,6 +142,7 @@ export class Application extends Gtk.Application {
     #extension_dbus = null;
     #display_config = null;
     #window = null;
+    #detached_windows = new Set();
     #about_dialog = null;
     #prefs_dialog = null;
     #save_session_source = null;
@@ -803,9 +805,46 @@ export class Application extends Gtk.Application {
         this.#save_session_handler =
             this.#window.connect('session-update', this.#schedule_save_session.bind(this));
 
+        for (const notebook of [this.#window.notebook1, this.#window.notebook2])
+            notebook.connect('detach', this.#detach_page.bind(this));
+
         this.notify('window');
 
         return this.#window;
+    }
+
+    #create_detached_window() {
+        const win = new DetachedWindow({
+            application: this,
+            settings: this.#settings,
+            terminal_settings: this.#terminal_settings,
+        });
+
+        this.#detached_windows.add(win);
+
+        win.connect('destroy', () => {
+            this.#detached_windows.delete(win);
+            this.#schedule_save_session();
+        });
+
+        win.notebook.connect('attach', this.#attach_page.bind(this));
+        win.notebook.connect('session-update', this.#schedule_save_session.bind(this));
+
+        return win;
+    }
+
+    #detach_page(notebook, page) {
+        const win = this.#create_detached_window();
+
+        notebook.transfer_page(page, win.notebook);
+        win.present();
+    }
+
+    #attach_page(notebook, page) {
+        const win = this._ensure_window();
+
+        notebook.transfer_page(page, win.active_notebook ?? win.notebook1);
+        win.present();
     }
 
     #ensure_window_with_terminal() {
@@ -939,14 +978,31 @@ export class Application extends Gtk.Application {
             if (!data_variant.is_normal_form())
                 throw new Error('Session data is malformed, probably the file was damaged');
 
-            const win = this._ensure_window();
+            const dict = GLib.VariantDict.new(data_variant);
 
-            GObject.signal_handler_block(win, this.#save_session_handler);
+            if (dict.contains('notebook1')) {
+                const win = this._ensure_window();
 
-            try {
-                win.deserialize_state(data_variant);
-            } finally {
-                GObject.signal_handler_unblock(win, this.#save_session_handler);
+                GObject.signal_handler_block(win, this.#save_session_handler);
+
+                try {
+                    win.deserialize_state(data_variant);
+                } finally {
+                    GObject.signal_handler_unblock(win, this.#save_session_handler);
+                }
+            }
+
+            const detached = dict.lookup_value('detached', new GLib.VariantType('aa{sv}'));
+
+            for (let i = 0; i < (detached?.n_children() ?? 0); i++) {
+                const win = this.#create_detached_window();
+
+                win.notebook.deserialize_state(detached.get_child_value(i));
+
+                if (win.notebook.n_pages > 0)
+                    win.present();
+                else
+                    win.destroy();
             }
         } catch (ex) {
             if (!(ex instanceof GLib.Error &&
@@ -957,13 +1013,32 @@ export class Application extends Gtk.Application {
         }
     }
 
+    #serialize_session() {
+        const window_state = this.#window?.serialize_state() ?? null;
+        const detached = [...this.#detached_windows]
+            .filter(win => win.notebook.n_pages > 0)
+            .map(win => win.notebook.serialize_state());
+
+        if (detached.length === 0)
+            return window_state;
+
+        const dict = GLib.VariantDict.new(window_state);
+
+        dict.insert_value(
+            'detached',
+            GLib.Variant.new_array(new GLib.VariantType('a{sv}'), detached)
+        );
+
+        return dict.end();
+    }
+
     #save_session() {
         if (!this.#settings.get_boolean('save-restore-session')) {
             GLib.unlink(this.#session_file_path);
             return;
         }
 
-        const data = this.#window?.serialize_state();
+        const data = this.#serialize_session();
 
         if (!data) {
             GLib.unlink(this.#session_file_path);

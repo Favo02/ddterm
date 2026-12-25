@@ -7,6 +7,7 @@ app_js_src_files = files(
   'about.js',
   'application.js',
   'appwindow.js',
+  'detachedwindow.js',
   'init.js',
   'meta.js',
   'notebook.js',

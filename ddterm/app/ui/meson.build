@@ -5,6 +5,7 @@
 app_ui_src_files = files(
   'appwindow.ui',
   'closedialog.ui',
+  'detachedwindow.ui',
   'notebook.ui',
   'search.ui',
   'terminalpage.ui',

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+SPDX-FileCopyrightText: 2026 Luca Favini
+
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+<interface domain="ddterm@amezin.github.com">
+  <requires lib="gtk+" version="3.24"/>
+
+  <template class="DDTermDetachedWindow" parent="GtkWindow">
+    <property name="name">ddterm-window</property>
+    <property name="default-width">900</property>
+    <property name="default-height">600</property>
+    <signal name="delete-event" handler="_delete_event"/>
+    <child type="titlebar">
+      <object class="GtkHeaderBar">
+        <property name="visible">True</property>
+        <property name="show-close-button">True</property>
+        <property name="title" bind-source="DDTermDetachedWindow" bind-property="title" bind-flags="sync-create"/>
+        <child>
+          <object class="GtkButton">
+            <property name="visible">True</property>
+            <property name="focus-on-click">False</property>
+            <property name="tooltip-text" translatable="yes">Move Tab Back to Drop-Down Window</property>
+            <signal name="clicked" handler="_attach_clicked"/>
+            <child>
+              <object class="GtkImage">
+                <property name="visible">True</property>
+                <property name="icon-name">go-top-symbolic</property>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="DDTermNotebook" id="notebook">
+        <property name="visible">True</property>
+        <property name="detached">True</property>
+        <signal name="notify::n-pages" handler="_close_if_empty"/>
+      </object>
+    </child>
+  </template>
+
+</interface>

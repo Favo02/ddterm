@@ -128,6 +128,13 @@ export class TerminalPage extends Gtk.Box {
             GObject.ParamFlags.READWRITE | GObject.ParamFlags.EXPLICIT_NOTIFY,
             'no-split'
         ),
+        'detached': GObject.ParamSpec.boolean(
+            'detached',
+            null,
+            null,
+            GObject.ParamFlags.READWRITE | GObject.ParamFlags.EXPLICIT_NOTIFY,
+            false
+        ),
         'banner-label': GObject.ParamSpec.string(
             'banner-label',
             null,
@@ -161,6 +168,8 @@ export class TerminalPage extends Gtk.Box {
             param_types: [String],
         },
         'move-to-other-pane-request': {},
+        'detach-request': {},
+        'attach-request': {},
         'close-request': {},
         'close-finish': {
             param_types: [Boolean],
@@ -210,6 +219,8 @@ export class TerminalPage extends Gtk.Box {
             'move-prev',
             'move-next',
             'move-to-other-pane',
+            'detach',
+            'attach',
         ]) {
             const action = Gio.SimpleAction.new(action_name, null);
             action.connect('activate', this.#emit_no_args.bind(this, `${action_name}-request`));
@@ -250,6 +261,23 @@ export class TerminalPage extends Gtk.Box {
             'vertical-split',
         ]));
         page_actions.add_action(split_layout_action);
+
+        // Detached windows can't be split
+        for (const name of ['detach', 'move-to-other-pane', 'split-layout']) {
+            this.bind_property(
+                'detached',
+                page_actions.lookup_action(name),
+                'enabled',
+                GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN
+            );
+        }
+
+        this.bind_property(
+            'detached',
+            page_actions.lookup_action('attach'),
+            'enabled',
+            GObject.BindingFlags.SYNC_CREATE
+        );
 
         const use_custom_title_action = new Gio.SimpleAction({
             'name': 'use-custom-title',

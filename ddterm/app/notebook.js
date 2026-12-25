@@ -174,6 +174,13 @@ export class Notebook extends Gtk.Box {
             GObject.ParamFlags.READWRITE | GObject.ParamFlags.EXPLICIT_NOTIFY,
             'no-split'
         ),
+        'detached': GObject.ParamSpec.boolean(
+            'detached',
+            null,
+            null,
+            GObject.ParamFlags.READWRITE | GObject.ParamFlags.EXPLICIT_NOTIFY,
+            false
+        ),
     };
 
     static [GObject.signals] = {
@@ -181,6 +188,12 @@ export class Notebook extends Gtk.Box {
             param_types: [TerminalPage, String],
         },
         'move-to-other-pane': {
+            param_types: [TerminalPage],
+        },
+        'detach': {
+            param_types: [TerminalPage],
+        },
+        'attach': {
             param_types: [TerminalPage],
         },
         'session-update': {},
@@ -313,6 +326,12 @@ export class Notebook extends Gtk.Box {
             'horizontal-split',
             'vertical-split',
         ]));
+        this.bind_property(
+            'detached',
+            split_layout_action,
+            'enabled',
+            GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN
+        );
         actions.add_action(split_layout_action);
 
         this.insert_action_group('notebook', actions);
@@ -434,6 +453,12 @@ export class Notebook extends Gtk.Box {
             child.connect('move-to-other-pane-request', () => {
                 this.emit('move-to-other-pane', child);
             }),
+            child.connect('detach-request', () => {
+                this.emit('detach', child);
+            }),
+            child.connect('attach-request', () => {
+                this.emit('attach', child);
+            }),
             child.connect('close-request', () => {
                 this.view.close_page(page);
             }),
@@ -453,6 +478,12 @@ export class Notebook extends Gtk.Box {
                 'split-layout',
                 child,
                 'split-layout',
+                GObject.BindingFlags.SYNC_CREATE
+            ),
+            this.bind_property(
+                'detached',
+                child,
+                'detached',
                 GObject.BindingFlags.SYNC_CREATE
             ),
         ];
@@ -700,6 +731,16 @@ export class Notebook extends Gtk.Box {
                 notebook.view.get_n_pages()
             );
         }
+    }
+
+    close_all_pages() {
+        const pages = [];
+
+        for (let i = 0; i < this.n_pages; i++)
+            pages.push(this.view.get_nth_page(i));
+
+        for (const page of pages)
+            this.view.close_page(page);
     }
 
     serialize_state() {

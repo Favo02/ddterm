@@ -51,6 +51,18 @@ SPDX-License-Identifier: GPL-3.0-or-later
       </item>
     </section>
     <section>
+      <item>
+        <attribute name="label" translatable="yes">Detach Tab to Separate Window</attribute>
+        <attribute name="action">page.detach</attribute>
+        <attribute name="hidden-when">action-disabled</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">Move Tab Back to Drop-Down Window</attribute>
+        <attribute name="action">page.attach</attribute>
+        <attribute name="hidden-when">action-disabled</attribute>
+      </item>
+    </section>
+    <section>
       <submenu>
         <attribute name="label" translatable="yes">Layout</attribute>
         <section>
