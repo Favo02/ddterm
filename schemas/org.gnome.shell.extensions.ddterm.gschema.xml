@@ -485,6 +485,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
     <key name="shortcut-move-tab-to-other-pane" type="as">
       <default><![CDATA[[]]]></default>
     </key>
+    <key name="shortcut-detach-tab" type="as">
+      <default><![CDATA[[]]]></default>
+    </key>
     <key name="shortcut-split-position-inc" type="as">
       <default><![CDATA[[]]]></default>
     </key>

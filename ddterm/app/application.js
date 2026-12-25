@@ -494,6 +494,7 @@ export class Application extends Gtk.Application {
             'shortcut-split-horizontal': 'page.split-layout("horizontal-split")',
             'shortcut-split-vertical': 'page.split-layout("vertical-split")',
             'shortcut-move-tab-to-other-pane': 'page.move-to-other-pane',
+            'shortcut-detach-tab': 'page.detach',
             'shortcut-split-position-inc': 'win.split-position-inc',
             'shortcut-split-position-dec': 'win.split-position-dec',
             'shortcut-set-custom-tab-title': 'page.use-custom-title(true)',

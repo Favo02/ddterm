@@ -686,6 +686,11 @@ export class ApplicationShortcutGroup extends ShortcutGroup {
         });
 
         this.add_shortcut_row({
+            key: 'shortcut-detach-tab',
+            title: this.gettext('Detach Tab to Separate Window'),
+        });
+
+        this.add_shortcut_row({
             key: 'shortcut-split-position-inc',
             title: this.gettext('Increase First Split Pane Size'),
         });
